@@ -7,7 +7,9 @@ import CameraCapture from "@/components/CameraCapture";
 import Disclaimer from '@/components/Disclaimer';
 import LocationSelect from "@/components/LocationSelect";
 import { provinceData, getDistrictsByProvince, getMunicipalitiesByDistrict, getVdcsByDistrict } from "@/data/nepal-data";
-
+// @ts-ignore
+import Calendar from "@sbmdkl/nepali-datepicker-reactjs";
+import "@sbmdkl/nepali-datepicker-reactjs/dist/index.css";
 
 
 const inp = "border border-gray-300 p-2 outline-none focus:border-blue-400 rounded text-[13px] w-full";
@@ -26,6 +28,20 @@ export default function CombinedPage() {
   const [status, setStatus] = useState<"idle" | "uploading" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 const [vdcs, setVdcs] = useState<{ id: string; name: string }[]>([]);
+const [dateMode, setDateMode] = useState<'AD' | 'BS'>('AD');
+const [adDate, setAdDate] = useState('');
+const [bsDate, setBsDate] = useState('');
+
+
+const [issueDateAD, setIssueDateAD] = useState('');
+const [issueDateBS, setIssueDateBS] = useState('');
+const [issueDateMode, setIssueDateMode] = useState<'AD'|'BS'>('AD');
+
+const [companyIssueDateAD, setCompanyIssueDateAD] = useState('');
+const [companyIssueDateBS, setCompanyIssueDateBS] = useState('');
+const [companyIssueDateMode, setCompanyIssueDateMode] = useState<'AD'|'BS'>('AD');
+
+
 
 const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
   const target = e.target as HTMLInputElement;
@@ -171,7 +187,71 @@ const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
                 </div>
                 <div>
                   <label className="text-base text-gray-700 block mb-1">c) Date of issue</label>
-                  <input type="date" name="issueDate" onChange={handleChange} className={inp} />
+                  {/* <input type="date" name="issueDate" onChange={handleChange} className={inp} /> */}
+                  <div className="space-y-2">
+  {/* Toggle */}
+  <div className="flex gap-2">
+    {(['AD', 'BS'] as const).map((mode) => (
+      <button
+        key={mode}
+        type="button"
+        onClick={() => setDateMode(mode)}
+        className={`px-3 py-1 text-xs rounded border ${
+          dateMode === mode
+            ? 'bg-blue-600 text-white border-blue-600'
+            : 'bg-white text-gray-600 border-gray-300'
+        }`}
+      >
+        {mode}
+      </button>
+    ))}
+  </div>
+
+  {/* AD Input */}
+  {dateMode === 'AD' && (
+    <input
+      type="date"
+      name="issueDate"
+      value={adDate}
+      onChange={(e) => {
+        const val = e.target.value; // "2024-01-15"
+        setAdDate(val);
+        if (val) {
+          try {
+            // AD to BS convert
+            const [y, m, d] = val.split('-').map(Number);
+            const bs = ADToBS(`${y}-${m}-${d}`);
+            setBsDate(bs); // "2080-09-30" jasto
+          } catch { setBsDate(''); }
+        }
+        handleChange(e);
+      }}
+      className={inp}
+    />
+  )}
+
+  {/* BS Input */}
+  {dateMode === 'BS' && (
+  <Calendar
+    onChange={({ bsDate, adDate }: { bsDate: string; adDate: string }) => {
+      setBsDate(bsDate);
+      setAdDate(adDate);
+      setFormData(prev => ({ ...prev, issueDate: adDate })); // backend ma AD save
+    }}
+    language="en"
+    placeholder="Select BS Date"
+    theme="default"
+    dateFormat="YYYY-MM-DD"
+    className={inp}
+  />
+)}
+
+  {adDate && bsDate && (
+    <p className="text-xs text-gray-500">
+      AD: {adDate} | BS: {bsDate}
+    </p>
+  )}
+</div>
                 </div>
                 <div>
                   <label className="text-base text-gray-700 block mb-1">d) Duration of validity (in case of the passport):</label>
@@ -181,27 +261,92 @@ const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
             </div>
 
             {/* 3.2 */}
-            <div>
-              <p className="ml-2 font-medium mb-2 text-gray-600">3.2 In case of a firm, Company, Corporate body or Agency</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 ml-0 sm:ml-4">
-                <div className="col-span-2">
-                  <label className="text-base text-gray-700 block mb-1">a) Registration Certificate</label>
-                  <input name="registrationCertificate" placeholder="Enter your company name" onChange={handleChange} className={inp} />
-                </div>
-                <div>
-                  <label className="text-base text-gray-700 block mb-1">b) Date of Issue</label>
-                  <input type="date" name="companyIssueDate" onChange={handleChange} className={inp} />
-                </div>
-                <div>
-                  <label className="text-base text-gray-700 block mb-1">c) Issuing office</label>
-                  <input name="companyIssuingOffice" onChange={handleChange} className={inp} />
-                </div>
-                <div className="col-span-2">
-                  <label className="text-base text-gray-700 block mb-1">d) Objectives</label>
-                  <input name="objectives" onChange={handleChange} className={inp} />
-                </div>
-              </div>
-            </div>
+          <div>
+  <p className="ml-2 font-medium mb-2 text-gray-600">3.2 In case of a firm, Company, Corporate body or Agency</p>
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-x-6 ml-0 sm:ml-4 items-start">
+    <div className="md:col-span-2">
+      <label className="text-base text-gray-700 block mb-1">a) Registration Certificate</label>
+      <input name="registrationCertificate" placeholder="Enter your company name" onChange={handleChange} className={inp} />
+    </div>
+
+    <div>
+      <label className="text-base text-gray-700 block mb-1">b) Date of Issue</label>
+      <div className="space-y-2">
+        {/* Toggle */}
+        <div className="flex gap-2">
+          {(['AD', 'BS'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setCompanyIssueDateMode(mode)}
+              className={`px-3 py-1 text-xs rounded border ${
+                companyIssueDateMode === mode
+                  ? 'bg-blue-600 text-white border-blue-600'
+                  : 'bg-white text-gray-600 border-gray-300'
+              }`}
+            >
+              {mode}
+            </button>
+          ))}
+        </div>
+
+        {/* AD Input */}
+        {companyIssueDateMode === 'AD' && (
+          <input
+            type="date"
+            name="companyIssueDate"
+            value={companyIssueDateAD}
+            onChange={(e) => {
+              const val = e.target.value; // "2024-01-15"
+              setCompanyIssueDateAD(val);
+              if (val) {
+                try {
+                  const [y, m, d] = val.split('-').map(Number);
+                  const bs = ADToBS(`${y}-${m}-${d}`);
+                  setCompanyIssueDateBS(bs);
+                } catch { setCompanyIssueDateBS(''); }
+              }
+              handleChange(e);
+            }}
+            className={inp}
+          />
+        )}
+
+        {/* BS Input */}
+        {companyIssueDateMode === 'BS' && (
+          <Calendar
+            onChange={({ bsDate, adDate }: { bsDate: string; adDate: string }) => {
+              setCompanyIssueDateBS(bsDate);
+              setCompanyIssueDateAD(adDate);
+              setFormData(prev => ({ ...prev, companyIssueDate: adDate })); // backend ma AD save
+            }}
+            language="en"
+            placeholder="Select BS Date"
+            theme="default"
+            dateFormat="YYYY-MM-DD"
+            className={inp}
+          />
+        )}
+
+        {companyIssueDateAD && companyIssueDateBS && (
+          <p className="text-xs text-gray-500">
+            AD: {companyIssueDateAD} | BS: {companyIssueDateBS}
+          </p>
+        )}
+      </div>
+    </div>
+
+    <div>
+      <label className="text-base text-gray-700 block mb-1">c) Issuing office</label>
+      <input name="companyIssuingOffice" onChange={handleChange} className={inp} />
+    </div>
+
+    <div className="md:col-span-2">
+      <label className="text-base text-gray-700 block mb-1">d) Objectives</label>
+      <input name="objectives" onChange={handleChange} className={inp} />
+    </div>
+  </div>
+</div>
 
             {/* 4 */}
             <div>
@@ -268,18 +413,18 @@ const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
             <p>The detailed stated above are true and correct, I shall submit other details and proofs, as required by the
               Authority, at a time when so asked and I shall, upon the issuance of license, pay the feel therefor.</p>
             {/* Signature row */}
-<div className="flex flex-col sm:flex-row justify-end gap-4 sm:gap-6 pt-4 border-t border-gray-100">
-              {[
-                { name: "applicant", label: "Applicant's" },
-                { name: "signature", label: "Signature" },
-                { name: "finalName", label: "Name" },
-              ].map((f) => (
-    <div key={f.name} className="flex items-center gap-2 w-full sm:w-auto">
-                  <span className="text-[13px] text-gray-600 whitespace-nowrap">{f.label}:</span>
-      <input name={f.name} onChange={handleChange} className={`${inpInline} w-full sm:w-44`} />
-                </div>
-              ))}
-            </div>
+<div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap justify-end gap-4 sm:gap-6 pt-4 border-t border-gray-100">
+  {[
+    { name: "applicant", label: "Applicant's" },
+    { name: "signature", label: "Signature" },
+    { name: "finalName", label: "Name" },
+  ].map((f) => (
+    <div key={f.name} className="flex items-center gap-2 w-full sm:w-[calc(50%-0.75rem)] lg:w-auto">
+      <span className="text-[13px] text-gray-600 whitespace-nowrap">{f.label}:</span>
+      <input name={f.name} onChange={handleChange} className={`${inpInline} w-full sm:w-full lg:w-44`} />
+    </div>
+  ))}
+</div>
             <p>In the case of a corporate body, the seal of the office, signature, name, and designation of the person
               making the application on behalf of the body.</p>
           </div>
@@ -566,45 +711,84 @@ const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
               </div>
             </div>
 
-            <div>
-              <p className="font-bold mb-3 text-lg">3. For what purpose the digital signature is intended to obtain, the details therefor:</p>
-              <div className="ml-4 space-y-3">
-                <div className="flex flex-wrap gap-5">
-                  {["1", "2", "3"].map((v) => (
-                    <label key={v} className="flex items-center gap-1.5 cursor-pointer">
-                      <input type="radio" name="class" value={v} onChange={handleChange} className="w-4 h-4" />
-                      Class {v}
-                    </label>
-                  ))}
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input type="radio" name="class" value="GIOMS" onChange={handleChange} className="w-4 h-4" />
-                    Class (GIOMS)
-                  </label>
-                </div>
+ <div>
+  <p className="font-bold mb-3 text-lg">3. For what purpose the digital signature is intended to obtain, the details therefor:</p>
+  <div className="ml-4 space-y-2">
+    {/* Class Row */}
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="font-medium text-gray-700 w-16">Class:</span>
+      <div className="flex flex-wrap gap-20">
+        {["1", "2", "3"].map((v) => (
+          <label key={v} className="flex items-center gap-2 cursor-pointer">
+            <input 
+              type="radio" 
+              name="class" 
+              value={v} 
+              checked={formData.class === v}
+              onChange={handleChange} 
+              className="w-4 h-4" 
+            />
+            <span>Class {v}</span>
+          </label>
+        ))}
+        <label className="flex items-center gap-1 cursor-pointer">
+          <input 
+            type="radio" 
+            name="class" 
+            value="GIOMS" 
+            checked={formData.class === "GIOMS"}
+            onChange={handleChange} 
+            className="w-4 h-4" 
+          />
+          <span>Class (GIOMS)</span>
+        </label>
+      </div>
+    </div>
 
-                <div className="flex flex-wrap gap-5">
-                  {[
-                    { name: "signature", label: "Signature" },
-                    { name: "encryption", label: "Encryption" },
-                    { name: "bothSignEnc", label: "Both (Signature and Encryption)" },
-                  ].map((item) => (
-                    <label key={item.name} className="flex items-center gap-1.5 cursor-pointer">
-                      <input type="checkbox" name={item.name} onChange={handleChange} className="w-4 h-4" />
-                      {item.label}
-                    </label>
-                  ))}
-                </div>
+    {/* Type Row */}
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="font-medium text-gray-700 w-16">Type:</span>
+      <div className="flex flex-wrap gap-17">
+        {[
+          { name: "signature", label: "Signature" },
+          { name: "encryption", label: "Encryption" },
+          { name: "bothSignEnc", label: "Both (Signature and Encryption)" },
+        ].map((item) => (
+          <label key={item.name} className="flex items-center gap-1 cursor-pointer">
+            <input 
+              type="checkbox" 
+              name={item.name} 
+              checked={!!formData[item.name]}
+              onChange={handleChange} 
+              className="w-4 h-4" 
+            />
+            <span>{item.label}</span>
+          </label>
+        ))}
+      </div>
+    </div>
 
-                <div className="flex gap-5">
-                  {["1", "2"].map((v) => (
-                    <label key={v} className="flex items-center gap-1.5 cursor-pointer">
-                      <input type="radio" name="validity_years" value={v} onChange={handleChange} className="w-4 h-4" />
-                      {v} Year{v === "2" ? "s" : ""}
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
+    {/* Validity Row */}
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="font-medium text-gray-700 w-16">Validity:</span>
+      <div className="flex flex-wrap gap-23">
+        {["1", "2"].map((v) => (
+          <label key={v} className="flex items-center gap-2 cursor-pointer">
+            <input 
+              type="radio" 
+              name="validity_years" 
+              value={v} 
+              checked={formData.validity_years === v}
+              onChange={handleChange} 
+              className="w-4 h-4" 
+            />
+            <span>{v} Year{v === "2" ? "s" : ""}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  </div>
+</div>
           </div>
 
           {/* Footer */}
